@@ -41,6 +41,12 @@ selected([source('unknown')],'unknown','Single unknown source remains a result')
 foreach([null,'',0,-1,100001,[],new stdClass(),'bad','12px','NaN',INF,NAN] as $bad){
     selected([$original,source('invalid-size',$bad,$bad),$preview],'preview','Invalid dimensions do not outrank valid preview');
 }
+foreach([NAN,INF,-INF] as $bad){
+    foreach([[$bad,180],[236,$bad]] as [$width,$height]){
+        $i=item([source('non-finite-only',$width,$height)]);
+        check([$i['width'],$i['height']] === [236,180],'Non-finite dimension preserves the bounded fallback without warnings');
+    }
+}
 selected([$original,source('numeric','320','240'),$pixel],'numeric','Integer string dimensions supported');
 foreach(['javascript:alert(1)','data:image/png;base64,AAAA','file:///etc/passwd','https://u:p@example.invalid/x','/relative','https://'.str_repeat('a',8192)] as $url){
     selected([$original,array_merge($preview,['url'=>$url]),source('safe',300,200)],'safe','Invalid URL not selected');

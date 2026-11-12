@@ -19,6 +19,17 @@ MAINTENANCE_HASHES={
  'data/config.php':('b43a80837bc2bae0f5bdf8a846e265fcfa02b8f61acfc060daec70b5dabd7015', '45f2a63de263d4574c33c65f9837bcc8251ba09ef5216fdde71eb1698aaf28c9'),
  'lib/frontend.php':('1681f3a0d1b3803898274a4634fa683c5f586f539363247b90bcd9efd7fa3c2b', 'b48f013691de8e1a375ffb00cbcdcc91ee0885112e2d1127a8aef16d9317ed5c')}
 class Release42(unittest.TestCase):
+ def test_php_upgrade_rejects_unreviewed_runtime_bytes(self):
+  expected={'Dockerfile':'c5716a1a82dacee890ebb4d6bca427cd84cd10d2e96a2324e5ee2c9d96e73102',
+   'docker/docker-entrypoint.sh':'16587d897284372a059aaf653f9372c39b7a4d1e13f299ce0ccd5bd15ee47014',
+   'docker/php-fpm/php-fpm.conf':'9bcdbea6bd0bf6d58fe8aaecd1695c5a41eeb76e0a2b05296ec485b199d29aa3',
+   'scripts/deploy-ionos.py':'16524c56c7135b8e42474623e0912c1095d37fef25d538f74f975c38dda0bb06',
+   'lib/image_results.php':'01b13d1d5cf4a4e5379a730ec7144cfc1f758c87ae34ee31d87724d88d1eb423'}
+  real=Path.read_bytes
+  for name,digest in expected.items():
+   self.assertEqual(hashlib.sha256(runtime.php_upgrade_baseline_bytes(name)).hexdigest(),digest,name)
+   with patch.object(Path,'read_bytes',lambda p,name=name:real(p)+b'\n# unreviewed runtime edit\n' if p==R/name else real(p)),self.assertRaisesRegex(ValueError,'Unexpected reviewed PHP migration bytes'):
+    runtime.php_upgrade_baseline_bytes(name)
  def test_search_performance_restores_the_reviewed_0c_runtime(self):
   self.assertTrue(hasattr(runtime,'search_performance_baseline_bytes'),'Search performance history layer is required')
   d=runtime.search_performance_maintenance_manifest()

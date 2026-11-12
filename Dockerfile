@@ -21,7 +21,7 @@ WORKDIR /var/www/html/4get
 # Try the default CDN first. If that fails, sequentially swap to known-fast
 # regional mirrors. The build only fails if ALL of them are unreachable.
 # ---------------------------------------------------------------------------
-ARG APK_REFRESH=manual
+ARG APK_REFRESH=security20261021
 RUN set -eux; \
     test -n "$APK_REFRESH"; \
     \
@@ -65,14 +65,14 @@ RUN set -eux; \
     apk upgrade --no-cache && \
     apk add --no-cache \
         apache2 apache2-ssl apache2-proxy \
-        php84 php84-apache2 php84-fpm \
-        php84-fileinfo php84-openssl php84-iconv php84-common \
-        php84-dom php84-sodium php84-curl php84-pecl-apcu \
-        php84-pecl-imagick php84-mbstring php84-opcache \
-        php84-session php84-tokenizer php84-xml \
+        'php85>=8.5.12-r0' php85-apache2 'php85-fpm>=8.5.12-r0' \
+        php85-fileinfo php85-openssl php85-iconv php85-common \
+        php85-dom php85-sodium php85-curl php85-pecl-apcu \
+        php85-pecl-imagick php85-mbstring \
+        php85-session php85-tokenizer php85-xml \
         curl tini ca-certificates \
         imagemagick imagemagick-webp imagemagick-jpeg imagemagick-heic && \
-    ln -sf /usr/bin/php84 /usr/bin/php && \
+    ln -sf /usr/bin/php85 /usr/bin/php && \
     rm -rf /var/cache/apk/* /tmp/*
 
 # Copy app source. .dockerignore excludes .git, *.bak, docs, icons cache, etc.
@@ -91,7 +91,7 @@ RUN printf '%s\n' \
     'opcache.save_comments=1' \
     'opcache.fast_shutdown=1' \
     'opcache.revalidate_freq=0' \
-    > /etc/php84/conf.d/00_opcache.ini
+    > /etc/php85/conf.d/00_opcache.ini
 
 # Security-focused PHP defaults.
 RUN printf '%s\n' \
@@ -102,13 +102,14 @@ RUN printf '%s\n' \
     'session.cookie_httponly = 1' \
     'session.cookie_samesite = "Strict"' \
     'session.use_strict_mode = 1' \
+    'session.upload_progress.enabled = 0' \
     'allow_url_fopen = Off' \
     'allow_url_include = Off' \
     'max_execution_time = 30' \
     'memory_limit = 256M' \
     'post_max_size = 8M' \
     'upload_max_filesize = 8M' \
-    > /etc/php84/conf.d/99_security.ini
+    > /etc/php85/conf.d/99_security.ini
 
 # Keep ImageMagick as a bounded raster thumbnailer, never a general-purpose
 # document/delegate engine. proxy.php applies the same MIME allowlist and tighter

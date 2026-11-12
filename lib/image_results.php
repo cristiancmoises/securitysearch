@@ -51,8 +51,8 @@ final class image_results {
                 $url=is_array($source) ? ($source['url'] ?? null) : null;
                 if ((!self::remote($url) && $url!==self::PROFILE_PLACEHOLDER) || isset($seen[$url])) { continue; }
                 $seen[$url]=true;
-                $width=filter_var($source['width'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>100000]]);
-                $height=filter_var($source['height'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>100000]]);
+                $width=is_float($source['width'] ?? null) && !is_finite($source['width']) ? false : filter_var($source['width'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>100000]]);
+                $height=is_float($source['height'] ?? null) && !is_finite($source['height']) ? false : filter_var($source['height'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>100000]]);
                 $sources[]=['url'=>$url,'width'=>$width && $height ? $width : 236,'height'=>$width && $height ? $height : 180,'known_size'=>(bool)($width && $height)];
             }
             if (!$sources) { continue; }

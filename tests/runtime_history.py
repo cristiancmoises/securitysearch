@@ -83,6 +83,37 @@ def _reverse_runtime_record(name,raw,record):
         raise ValueError('Runtime predecessor mismatch: '+name)
     return raw
 
+def php_upgrade_baseline_bytes(name):
+    """Reverse only the exact reviewed PHP 8.5 migration; freeze prior evidence."""
+    raw=_runtime_source_path(name).read_bytes()
+    hashes={
+        'Dockerfile':('c5716a1a82dacee890ebb4d6bca427cd84cd10d2e96a2324e5ee2c9d96e73102','0bbbdba93661232e9634b8436f882fd664ba6df687e629ad38a164846dd01fb2'),
+        'docker/docker-entrypoint.sh':('16587d897284372a059aaf653f9372c39b7a4d1e13f299ce0ccd5bd15ee47014','3d06bc76078d61cfb5ba6ea6236920fa9b24990c216089cee9e55a440725ad96'),
+        'docker/php-fpm/php-fpm.conf':('9bcdbea6bd0bf6d58fe8aaecd1695c5a41eeb76e0a2b05296ec485b199d29aa3','d0f374c787090d1ef8c3dbab379a7472dd4c89a70de6b1c0290240bb66e896cf'),
+        'scripts/deploy-ionos.py':('16524c56c7135b8e42474623e0912c1095d37fef25d538f74f975c38dda0bb06','19cb5c78d6738f5f30320d98389bd179ecc53bcef7faad0dccb32969bc2a0727'),
+        'lib/image_results.php':('01b13d1d5cf4a4e5379a730ec7144cfc1f758c87ae34ee31d87724d88d1eb423','1bf8a9f8c2919ce8d70b4d3f24b82d660393f08b4b900a2d5c96b80a4b7b5b6f'),
+    }
+    if name not in hashes:
+        return raw
+    previous,current=hashes[name]
+    if hashlib.sha256(raw).hexdigest()!=current:
+        raise ValueError('Unexpected reviewed PHP migration bytes: '+name)
+    if name=='Dockerfile':
+        raw=raw.replace(b'ARG APK_REFRESH=security20261021',b'ARG APK_REFRESH=manual',1)
+        raw=raw.replace(b"'php85>=8.5.12-r0'",b'php84',1)
+        raw=raw.replace(b"'php85-fpm>=8.5.12-r0'",b'php84-fpm',1)
+        raw=raw.replace(b'php85-pecl-imagick php85-mbstring \\',b'php84-pecl-imagick php84-mbstring php84-opcache \\',1)
+    if name=='scripts/deploy-ionos.py':
+        raw=raw.replace(b",'/etc/php85'",b'',1)
+    elif name=='lib/image_results.php':
+        raw=raw.replace(b"is_float($source['width'] ?? null) && !is_finite($source['width']) ? false : ",b'',1)
+        raw=raw.replace(b"is_float($source['height'] ?? null) && !is_finite($source['height']) ? false : ",b'',1)
+    else:
+        raw=raw.replace(b'php85',b'php84').replace(b'php-fpm85',b'php-fpm84')
+    if hashlib.sha256(raw).hexdigest()!=previous:
+        raise ValueError('PHP migration predecessor mismatch: '+name)
+    return raw
+
 def search_performance_maintenance_manifest():
     """Pin the four transport/startup changes, including reviewed edit order."""
     manifest=_read_runtime_manifest('data/runtime-changes-search-performance.json')
@@ -107,17 +138,17 @@ def search_performance_maintenance_manifest():
         edits=json.dumps(record['edits'],sort_keys=True,separators=(',',':')).encode()
         if hashlib.sha256(edits).hexdigest()!=SEARCH_PERFORMANCE_HASHES[name][2]:
             raise ValueError('Unexpected reviewed search performance edits or order: '+name)
-        if hashlib.sha256(_runtime_source_path(name).read_bytes()).hexdigest()!=record['new_sha256']:
+        if hashlib.sha256(php_upgrade_baseline_bytes(name)).hexdigest()!=record['new_sha256']:
             raise ValueError('Unexpected reviewed search performance bytes: '+name)
     return manifest
 
 def search_performance_baseline_bytes(name):
     """Recover exact 0c bytes before entering the frozen earlier layers."""
-    path=_runtime_source_path(name)
+    _runtime_source_path(name)
     manifest=search_performance_maintenance_manifest()
     if name in CURRENT_ONLY_HASHES:
         raise ValueError('Privacy cleanup is current-only; historical source unavailable')
-    raw=path.read_bytes()
+    raw=php_upgrade_baseline_bytes(name)
     return _reverse_runtime_record(name,raw,manifest['files'][name]) if name in manifest['files'] else raw
 
 def inline_luma_maintenance_manifest():

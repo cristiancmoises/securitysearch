@@ -74,17 +74,17 @@ case "$SECURITYSEARCH_PHP_RUNTIME" in
                 test -f "$FOURGET_SRC/docker/php-fpm/php-fpm.conf"
                 test -f "$FOURGET_SRC/docker/php-fpm/securitysearch.conf"
                 test -f "$FOURGET_SRC/docker/apache/fpm.conf"
-                rm -rf /etc/php84/php-fpm.d
-                install -d -o root -g root -m 755 /etc/php84/php-fpm.d
-                cp "$FOURGET_SRC/docker/php-fpm/php-fpm.conf" /etc/php84/php-fpm.conf
-                cp "$FOURGET_SRC/docker/php-fpm/securitysearch.conf" /etc/php84/php-fpm.d/securitysearch.conf
+                rm -rf /etc/php85/php-fpm.d
+                install -d -o root -g root -m 755 /etc/php85/php-fpm.d
+                cp "$FOURGET_SRC/docker/php-fpm/php-fpm.conf" /etc/php85/php-fpm.conf
+                cp "$FOURGET_SRC/docker/php-fpm/securitysearch.conf" /etc/php85/php-fpm.d/securitysearch.conf
                 # mod_php requires prefork and cannot coexist with event MPM.
-                rm -f /etc/apache2/conf.d/php84-module.conf
+                rm -f /etc/apache2/conf.d/php85-module.conf
                 cp "$FOURGET_SRC/docker/apache/fpm.conf" /etc/apache2/conf.d/20-securitysearch-fpm.conf
                 sed -i 's#^LoadModule mpm_prefork_module modules/mod_mpm_prefork.so$#LoadModule mpm_event_module modules/mod_mpm_event.so#' /etc/apache2/httpd.conf
                 grep -qx 'LoadModule mpm_event_module modules/mod_mpm_event.so' /etc/apache2/httpd.conf
-                php-fpm84 -t -y /etc/php84/php-fpm.conf
-                php-fpm84 -D -y /etc/php84/php-fpm.conf
+                php-fpm85 -t -y /etc/php85/php-fpm.conf
+                php-fpm85 -D -y /etc/php85/php-fpm.conf
                 ready=0
                 i=0
                 while [ "$i" -lt 10 ]; do
@@ -102,7 +102,7 @@ case "$SECURITYSEARCH_PHP_RUNTIME" in
                 printf '%s\n' fpm > /run/securitysearch-php-runtime
                 ;;
         prefork)
-                test -f /etc/apache2/conf.d/php84-module.conf
+                test -f /etc/apache2/conf.d/php85-module.conf
                 rm -f /etc/apache2/conf.d/20-securitysearch-fpm.conf
                 printf '%s\n' prefork > /run/securitysearch-php-runtime
                 ;;

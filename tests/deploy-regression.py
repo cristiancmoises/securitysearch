@@ -109,7 +109,7 @@ for mode in ['success','candidate_readiness_failure','readiness_failure','cleanu
    REAL_RUN(['sh','-n',str(rollback)],check=True)
  print('PASS: deployment transaction '+mode)
 
-for destination in ['/etc','/etc/apache2','/etc/php84/conf.d','/etc/ImageMagick-7',m.APP+'/data/config.php']:
+for destination in ['/etc','/etc/apache2','/etc/php84/conf.d','/etc/php85','/etc/php85/conf.d','/etc/php85/php-fpm.d','/etc/ImageMagick-7',m.APP+'/data/config.php']:
  source=copy.deepcopy(old);source['Mounts'].append({'Type':'bind','Destination':destination,'RW':True})
  engine=Engine('success',source)
  with patch.object(m,'api',side_effect=engine.api),patch.object(m.os,'geteuid',return_value=0),patch.object(m.shutil,'which',return_value='/fixture/program'),tempfile.TemporaryDirectory() as temp,patch.object(m,'LOCK_PATH',str(Path(temp)/'lock')):

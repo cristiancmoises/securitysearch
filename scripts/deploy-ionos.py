@@ -778,7 +778,7 @@ def main():
         allowed = [APP+'/data/api_keys', APP+'/data/proxies', APP+'/data/captcha', APP+'/icons', APP+'/banner']
         masks_app = dest in ('/', '/var', '/var/www', '/var/www/html', APP) or dest.startswith(APP+'/')
         safe_data = any(dest == base or dest.startswith(base+'/') for base in allowed)
-        masks_runtime = dest in ('', '/', '/etc', '/usr', '/usr/local') or any(dest == base or dest.startswith(base+'/') for base in ('/etc/apache2','/etc/php84','/etc/ImageMagick-7','/usr/lib','/bin','/usr/local/etc','/usr/local/bin','/usr/bin','/sbin'))
+        masks_runtime = dest in ('', '/', '/etc', '/usr', '/usr/local') or any(dest == base or dest.startswith(base+'/') for base in ('/etc/apache2','/etc/php84','/etc/php85','/etc/ImageMagick-7','/usr/lib','/bin','/usr/local/etc','/usr/local/bin','/usr/bin','/sbin'))
         if masks_runtime or (masks_app and not safe_data):
             raise RuntimeError('An existing source/configuration mount would mask the update. Existing container was not changed.')
     production_guard = deployment_module('production_guard')
