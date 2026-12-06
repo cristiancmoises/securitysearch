@@ -23,7 +23,7 @@ services:
 
       # Provider defaults. Google is backed by the bundled CSE-compatible
       # implementation; Brave remains available in every provider picker.
-      - FOURGET_DEFAULT_SCRAPER_WEB=google
+      - FOURGET_DEFAULT_SCRAPER_WEB=${FOURGET_DEFAULT_SCRAPER_WEB:-yandex}
       - FOURGET_DEFAULT_SCRAPER_IMAGES=google
       - FOURGET_DEFAULT_SCRAPER_NEWS=reddit
       - FOURGET_API_ENABLED=true

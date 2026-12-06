@@ -53,7 +53,16 @@ class page_renderer {
         $replacements["redlib_host"] = htmlspecialchars(parse_url(service_pool::primary(),PHP_URL_HOST),ENT_QUOTES|ENT_SUBSTITUTE,"UTF-8");
         if($needs("style") || $needs("theme_picker") || $needs("home_base_style")) {
         $theme = securitysearch_selected_theme();
-        if ($template === 'home.html') $replacements['theme_picker'] = securitysearch_theme_picker($theme);
+        if ($template === 'home.html') {
+            $replacements['theme_picker'] = securitysearch_theme_picker($theme);
+            $replacements['web_default_notice'] = match (config::DEFAULT_SCRAPER_WEB) {
+                'yandex' => 'Web default: Yandex',
+                'google' => 'Web default: Google',
+                'brave' => 'Web default: Brave',
+                'ddg' => 'Web default: DuckDuckGo',
+                default => 'Web provider'
+            };
+        }
         $replacements["style"] = '<link rel="stylesheet" href="/static/themes/' . rawurlencode($theme) . '.css?v' . config::VERSION . '">' .
             '<link rel="stylesheet" href="/static/experience.css?v' . config::VERSION . '">';
         if ($template === 'home.html') {

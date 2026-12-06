@@ -59,4 +59,14 @@ $query_error=new InvalidArgumentException('Choose an available format.');
 try{search_guard::run(new parser_failure_fixture($query_error),'web',['npt'=>false],fn($key)=>false,fn()=>null);throw new LogicException('Invalid query accepted');}
 catch(InvalidArgumentException $e){verify($e===$query_error,'Ordinary query exceptions remain unchanged');}
 verify($parser_failures===[],implode("\n",$parser_failures));
+$query='Guix + documentação';
+[$title,$actions]=(new frontend())->provider_recovery('rate-limiting',[
+ 's'=>$query,'scraper'=>'google','npt'=>'upstream-cursor','country'=>'br','nsfw'=>'no'
+],'web');
+verify($title==='Google is temporarily unavailable','Google upstream limit is not presented as an empty query');
+verify(str_contains($actions,'Choosing another provider sends the search to that provider.'),'Alternate provider receives query only after the visitor chooses it');
+verify(preg_match('~href="([^"]+)"[^>]*>Search with Yandex</a>~',$actions,$choice)===1,'Explicit alternate provider link is available');
+parse_str(parse_url(html_entity_decode($choice[1]),PHP_URL_QUERY),$alternate);
+verify(($alternate['s']??null)===$query && ($alternate['scraper']??null)==='yandex' && ($alternate['nsfw']??null)==='no','Alternate preserves query and safe shared preference');
+verify(!isset($alternate['npt'],$alternate['country']) && !array_key_exists('npt',$alternate) && !array_key_exists('country',$alternate),'Provider-specific filters and continuation are not forwarded');
 echo "PASS: real shared imports, shrinking deadlines, one Google fallback, empty success, filter/date retention, continuation isolation and honest dual failure.\n";

@@ -17,7 +17,7 @@ class config {
 	// Default providers are configurable with FOURGET_DEFAULT_SCRAPER_WEB and
 	// FOURGET_DEFAULT_SCRAPER_IMAGES. Google uses the bundled CSE-compatible
 	// path so it works without a separate headful-browser renderer.
-	const DEFAULT_SCRAPER_WEB = "google";
+	const DEFAULT_SCRAPER_WEB = "yandex";
 	const DEFAULT_SCRAPER_IMAGES = "google";
 	const DEFAULT_SCRAPER_NEWS = "newswire";
     const NEWS_RSS_PRIMARY = "google";

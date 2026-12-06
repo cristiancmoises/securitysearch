@@ -153,11 +153,11 @@ class frontend extends page_renderer{
         foreach (['npt','frame','flow_action','flow_start','seconds','destination','append'] as $key) { unset($get[$key]); }
         $limited = str_starts_with($current, 'google') && preg_match('/rate.limit|cooldown|too many|429/i', $error);
         $title = $limited ? 'Google is temporarily unavailable' : 'Search paused';
-        $message = $limited ? "Google is limiting requests from this instance. Try another provider, or wait at least 30 seconds before retrying." : 'This provider could not complete your search. Choose another provider or retry in a moment.';
+        $message = $limited ? "Google is limiting requests from this instance. Choose another provider to continue, or try Google again later." : 'This provider could not complete your search. Choose another provider or retry in a moment.';
         $alternatives = match ($target) {
             'images' => ['brave'=>'Try Brave', 'binternet'=>'Search Pinterest', 'skunkyart'=>'Search DeviantArt'],
             'news' => ['newswire'=>'Try News RSS', 'brave'=>'Try Brave', 'ddg'=>'Try DuckDuckGo'],
-            'web' => ['brave'=>'Try Brave', 'ddg'=>'Try DuckDuckGo'],
+            'web' => ['yandex'=>'Search with Yandex', 'brave'=>'Try Brave', 'ddg'=>'Try DuckDuckGo'],
             'videos' => ['invidious'=>'Search YouTube', 'brave'=>'Try Brave'],
             default => []
         };
@@ -173,7 +173,7 @@ class frontend extends page_renderer{
         }
         $actions .= '<a href="'.htmlspecialchars('/'.$target.'?'.$this->buildquery($get,false), ENT_QUOTES).'">Retry search</a><a href="/settings">Provider settings</a>';
         return [$title, '<p class="recovery-lead">'.$message.'</p><div class="error-actions">'.$actions.'</div>'.
-            '<p class="error-note">Your search text and display choices are retained. Provider-specific filters may reset. No background retry is running.</p>'.
+            '<p class="error-note">Your search text and display choices are retained. Choosing another provider sends the search to that provider. Provider-specific filters may reset. No background retry is running.</p>'.
             '<details class="provider-details"><summary>Provider details</summary><p>'.htmlspecialchars($error, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</p></details>'];
     }
 
