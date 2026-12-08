@@ -121,7 +121,7 @@ def main():
 require_once 'lib/backend.php';
 class google {
  public function getfilters($page) { return ['nsfw'=>['display'=>'Safe search','option'=>['yes'=>'Yes','no'=>'No']],'newer'=>['display'=>'After','option'=>'_DATE'],'format'=>['display'=>'Format','option'=>['any'=>'Any','gif'=>'GIF']]]; }
- public function web($get) { throw new RuntimeException('Google unavailable'); }
+ public function web($get) { throw new RuntimeException('Google temporarily rate-limited this instance.'); }
  public function image($get) {
   if (str_starts_with($get['s'],'fallback')) throw new RuntimeException('Google unavailable');
   apcu_inc('fixture-calls');$b=new backend('google');$page=1;
@@ -138,7 +138,7 @@ class google {
 class brave {
  public function getfilters($page){return ['nsfw'=>['display'=>'Safe search','option'=>['yes'=>'Yes','no'=>'No']],'format'=>['display'=>'Format','option'=>['any'=>'Any','gif'=>'GIF']]];}
  public function image($get){if($get['s']==='fallback failure')throw new RuntimeException('Brave unavailable');return ['npt'=>null,'image'=>[['title'=>'Brave fallback result','url'=>'https://example.org/source','source'=>[['url'=>'https://example.org/a.gif','width'=>400,'height'=>300]]]]];}
- public function web($get){return ['status'=>'ok','npt'=>null,'web'=>[['title'=>'Brave web fallback','url'=>'https://example.org/source','description'=>'A neutral result','date'=>null,'thumb'=>['url'=>null,'ratio'=>null],'sublink'=>[],'table'=>[]]],'spelling'=>['type'=>'no_correction'],'answer'=>[],'image'=>[],'video'=>[],'news'=>[],'related'=>[]];}
+ public function web($get){return ['status'=>'ok','npt'=>null,'web'=>[['title'=>'Brave web fallback','url'=>'https://example.org/source','description'=>'A neutral result','date'=>null,'thumb'=>['url'=>null,'ratio'=>null],'sublink'=>[],'table'=>[]]],'spelling'=>['type'=>'no_correction'],'answer'=>[['title'=>'Fixture answer','url'=>null,'description'=>[],'table'=>['<b>Label</b>'=>'<em>Text & value</em>'],'sublink'=>[]]],'image'=>[],'video'=>[],'news'=>[],'related'=>[]];}
 }
 ''')
         (root/'scraper/sc.php').write_text('''<?php
@@ -313,13 +313,18 @@ http_response_code(404);return true;
                 assert '/static/images-motion.js?' in html and '/static/images-infinite.js?' not in html and 'data-motion=' in html
                 headers,html,url=search('GNU Guix',cookie='image_motion=no')
                 assert '/static/images-motion.js?' not in html and '/static/images-infinite.js?' in html
-                headers,html,url=search('fallback success')
-                assert 'Results from Brave' in html and 'data-provider="brave"' in html and 'Brave fallback result' in html and 'Search paused' not in html
-                assert html.count('<!DOCTYPE html>')==1 and 's=poster' in html and 'data-motion=' in html
-                code,headers,html=request('/web?s=GNU+Guix')
-                assert code==200 and 'Results from Brave' in html and 'Brave web fallback' in html and 'Search paused' not in html, (code,html[-2000:])
-                code,headers,html=request('/images?s=fallback+failure')
-                assert code==503 and 'Google and its Brave fallback' in html
+                code,headers,html=request('/images?s=fallback+success&scraper=google')
+                assert code==503 and 'Search directly on Google' in html and 'Brave fallback result' not in html
+                assert 'tbm=isch' in html and headers['Cache-Control']=='private, no-store'
+                assert html.count('<!DOCTYPE html>')==1
+                code,headers,html=request('/web?s=GNU+Guix&scraper=google')
+                assert code==503 and 'Google is temporarily unavailable' in html and 'Brave web fallback' not in html
+                assert 'https://www.google.com/search?q=GNU%20Guix' in html and 'referrerpolicy="no-referrer">Search directly on Google' in html
+                code,headers,html=request('/web?s=GNU+Guix&scraper=brave')
+                assert code==200 and 'Brave web fallback' in html and 'Search directly on Google' not in html
+                assert '<td>&lt;b&gt;Label&lt;/b&gt;</td><td>&lt;em&gt;Text &amp; value&lt;/em&gt;</td>' in html
+                code,headers,html=request('/images?s=fallback+failure&scraper=google')
+                assert code==503 and 'Google unavailable' in html and 'Brave unavailable' not in html
                 code,headers,html=request('/news?scraper=reddit')
                 assert code==200 and 'Latest posts' in html and 'Reddit via Redlib' in html and 'GNU Guix' in html and '<b></b>' not in html and 'A&amp;amp;B' not in html
                 assert '<script' not in html and "script-src 'none'" in headers['Content-Security-Policy']

@@ -22,9 +22,8 @@ if ($obsolete) {
     $frontend->drawerror('This page link has expired','<p>Start a new image search to continue scrolling.</p><a href="/images">Search images</a>',null,false);
 }
 try {
-    [$raw,$notice]=$get['s']==='' && empty($get['npt']) ? [['image'=>[],'npt'=>null],''] : search_execution::run($frontend,$scraper,$get,$filters,'images',$append);
+    $raw=$get['s']==='' && empty($get['npt']) ? ['image'=>[],'npt'=>null] : search_execution::run($scraper,$get,'images');
     $results=image_results::bounded($raw);
-    if ($notice!=='') { ob_clean();$frontend->loadheader($get,$filters,'images',$notice); }
 } catch (Exception $error) {
     $frontend->drawscrapererror($error->getMessage(),$get,'images',$started);
 }

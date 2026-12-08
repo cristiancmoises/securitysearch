@@ -151,7 +151,8 @@ class frontend extends page_renderer{
         $current = is_string($get['scraper'] ?? null) ? $get['scraper'] : '';
         // A deliberate new search; never replay a continuation or restart a timer.
         foreach (['npt','frame','flow_action','flow_start','seconds','destination','append'] as $key) { unset($get[$key]); }
-        $limited = str_starts_with($current, 'google') && preg_match('/rate.limit|cooldown|too many|429/i', $error);
+        $google = in_array($current, ['google', 'google_cse', 'google_api', 'mullvad_google'], true);
+        $limited = $google && preg_match('/rate.limit|cooldown|too many|429/i', $error);
         $title = $limited ? 'Google is temporarily unavailable' : 'Search paused';
         $message = $limited ? "Google is limiting requests from this instance. Choose another provider to continue, or try Google again later." : 'This provider could not complete your search. Choose another provider or retry in a moment.';
         $alternatives = match ($target) {
@@ -162,6 +163,12 @@ class frontend extends page_renderer{
             default => []
         };
         $actions = '';
+        if ($google && in_array($target, ['web', 'images'], true) && is_string($get['s'] ?? null) && trim($get['s']) !== '') {
+            $external = ['q' => $get['s']];
+            if ($target === 'images') { $external['tbm'] = 'isch'; }
+            $url = 'https://www.google.com/search?' . http_build_query($external, '', '&', PHP_QUERY_RFC3986);
+            $actions .= '<a href="' . htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '" rel="noreferrer noopener" referrerpolicy="no-referrer">Search directly on Google</a>';
+        }
         foreach ($alternatives as $provider=>$label) {
             if ($provider === $current) { continue; }
             // Only shared image controls travel between providers. Numeric and
@@ -186,6 +193,17 @@ class frontend extends page_renderer{
         }
         [$title, $body] = $this->provider_recovery((string)$error, $get, $target);
         $this->drawerror($title, $body, $timetaken, false);
+    }
+
+    /** Scraper answer rows contain text, not trusted HTML. */
+    public function drawanswertable(array $table): string {
+        $escape = static fn($value) => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $rows = '';
+        foreach ($table as $key => $value) {
+            if (!is_scalar($value) && $value !== null) { continue; }
+            $rows .= '<tr><td>' . $escape($key) . '</td><td>' . $escape($value) . '</td></tr>';
+        }
+        return $rows === '' ? '' : '<table>' . $rows . '</table>';
     }
 
 	public function drawtextresult($site, $greentext = null, $duration = null, $keywords = "", $tabindex = true, $customhtml = null){

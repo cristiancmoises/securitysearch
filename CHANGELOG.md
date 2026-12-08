@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Keep the selected provider on Web and Images even when it fails. Do not send
+  the same query to an alternative provider automatically.
+- Offer an explicit direct Google action with no referrer when Google cannot
+  complete a search through the instance.
+- Treat third-party answer-table labels and values as text, following 4get
+  upstream commit a27a8ed01a.
+
 ## 0.9.42
 
 - Add DeviantArt via the fixed SkunkyArt API, native toolbar shortcut, bounded metadata,

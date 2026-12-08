@@ -10,8 +10,8 @@ music APIs, with no-store and Retry-After. Clients must not interpret a fast
 cooldown rejection as an empty successful result. When Google API is explicitly
 selected but unconfigured, it fails before network access and does not become CSE.
 
-Security Search v0.9.12 keeps **Google** as the configured default for web and
-image searches. Users can select another provider for one request with the
+The tracked configuration uses **Yandex** for new Web searches and **Google**
+for Images by default. The deployment can override either default. Users can select another provider for one request with the
 **Scraper** filter or save a preference in **Settings**. Brave is selectable for
 both web and image search; availability still depends on Brave accepting the
 instance's current outbound address.
@@ -28,14 +28,15 @@ Provider selection is deterministic:
 1. A valid `scraper` query parameter selects the provider for that request.
 2. Otherwise, a valid saved `scraper_web` or `scraper_images` cookie applies.
 3. Otherwise, `config::DEFAULT_SCRAPER_WEB` or
-   `config::DEFAULT_SCRAPER_IMAGES` applies. Both production defaults are
-   `google`.
+   `config::DEFAULT_SCRAPER_IMAGES` applies. The tracked defaults are `yandex` for Web and
+   `google` for Images.
 
 Security Search does **not** silently send a failed Google query to another
 provider. If Google is unavailable, the results page explains the upstream
 failure and offers **Retry search**, **Provider settings**, and an explicit
-**Try Brave** link for web and image searches. Choosing that link is the action
-that sends the query to Brave.
+choices for Web and Images. **Search directly on Google** leaves Security
+Search and sends only the query (and Images category when applicable) to
+Google when clicked. **Try Brave** sends the query to Brave only when clicked.
 
 ## NSFW filter default
 
@@ -116,7 +117,7 @@ The Docker image generates `data/config.php` from `FOURGET_*` variables. The
 production defaults are explicit in `docker-compose.yml`:
 
 ```yaml
-- FOURGET_DEFAULT_SCRAPER_WEB=google
+- FOURGET_DEFAULT_SCRAPER_WEB=yandex
 - FOURGET_DEFAULT_SCRAPER_IMAGES=google
 - FOURGET_DEFAULT_NSFW=yes
 ```

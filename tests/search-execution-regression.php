@@ -19,28 +19,18 @@ class execution_frontend extends frontend {
  public function __construct(){$this->alternative=new provider_fixture();}
  public function getscraperfilters($page){$this->selected++;if($this->selection_delay_us>0)usleep($this->selection_delay_us);return [$this->alternative,['s'=>['option'=>'_SEARCH'],'scraper'=>['option'=>['brave'=>'Brave']],'view'=>['option'=>['grid'=>'Grid','filmstrip'=>'Filmstrip']],'quality'=>['option'=>['preview'=>'Preview','high'=>'High']],'nsfw'=>['option'=>['yes'=>'Yes','no'=>'No']],'newer'=>['option'=>'_DATE'],'format'=>['option'=>['any'=>'Any','gif'=>'GIF']]]];}
 }
-// Exercise immediate and deliberately delayed selection. Scheduling latency is
-// not part of the provider's assigned eight-second budget.
-foreach([0,50000] as $selection_delay_us) foreach(['web','images'] as $page){
- $f=new execution_frontend();$f->selection_delay_us=$selection_delay_us;$provider=new provider_fixture();$get=['s'=>'GNU Guix','scraper'=>'google','npt'=>false,'view'=>'filmstrip','quality'=>'high','nsfw'=>'no','newer'=>strtotime('2025-01-01'),'format'=>'gif'];$filters=['newer'=>['option'=>'_DATE']];$_GET=$get;
- [$results,$notice]=search_execution::run($f,$provider,$get,$filters,$page);
- verify($f->selected===0 && $notice==='' && $provider->calls===1,'Genuine Google empty result does not fallback');
- $provider->fail=true;$initial_provider=$provider;
- [$results,$notice]=search_execution::run($f,$provider,$get,$filters,$page);
- verify($f->selected===1 && $f->alternative->calls===1 && $get['scraper']==='brave' && str_contains($notice,'Brave'),'Exactly one identified fallback');
- verify($get['s']==='GNU Guix' && $get['view']==='filmstrip' && $get['quality']==='high' && $get['format']==='gif' && $get['nsfw']==='no' && $get['newer']===strtotime('2025-01-01'),'Shared fields and dates survive fallback');
- verify($provider->deadline>0 && $provider->deadline<=$provider->deadline_set_at+8000000000,'Brave budget bounded from assignment');
- // Google receives start+12s, so +8s is the original shared start+20s limit.
- verify($provider->deadline<=$initial_provider->deadline+8000000000,'Fallback never exceeds original shared deadline');
+// A provider selection is also the user's consent boundary.
+foreach (['web', 'images'] as $page) {
+ $f=new execution_frontend();$provider=new provider_fixture();
+ $get=['s'=>'GNU Guix','scraper'=>'google','npt'=>false];$filters=[];$_GET=$get;
+ $results=search_execution::run($provider,$get,$page);
+ verify($f->selected===0 && $provider->calls===1,'Genuine empty result is success');
+ $provider->fail=true;$saved=$_GET;
+ try { search_execution::run($provider,$get,$page); throw new LogicException('Provider failure suppressed'); }
+ catch (RuntimeException $e) { verify(str_contains($e->getMessage(),'rate-limited'),'Provider reason retained'); }
+ verify($f->selected===0 && $f->alternative->calls===0,'No query is sent to Brave without consent');
+ verify($get===$saved && $_GET===$saved,'No route or query mutation on failure');
 }
-foreach([['google','invalid',false],['google','0',false],['google',false,true],['google_api',false,false],['brave',false,false]] as [$name,$token,$append]){
- $f=new execution_frontend();$provider=new provider_fixture();$provider->fail=true;$get=['s'=>'GNU Guix','scraper'=>$name,'npt'=>$token];$filters=[];$_GET=$get;
- try{search_execution::run($f,$provider,$get,$filters,'images',$append);throw new LogicException('Failure hidden');}catch(RuntimeException $e){}
- verify($f->selected===0,'No fallback for continuations, append or non-default provider');
-}
-$f=new execution_frontend();$f->alternative->fail=true;$provider=new provider_fixture();$provider->fail=true;$get=['s'=>'GNU Guix','scraper'=>'google','npt'=>false];$filters=[];$_GET=$get;$saved=$_GET;
-try{search_execution::run($f,$provider,$get,$filters,'web');throw new LogicException('Both failures hidden');}catch(RuntimeException $e){verify(str_contains($e->getMessage(),'Google and its Brave fallback'),'Both provider failures reported');}
-verify($_GET===$saved && $get['scraper']==='google','Failure restores original routing state');
 class parser_failure_fixture {
  public function __construct(public Throwable $failure){}
  public function web($get):array {throw $this->failure;}
@@ -69,4 +59,11 @@ verify(preg_match('~href="([^"]+)"[^>]*>Search with Yandex</a>~',$actions,$choic
 parse_str(parse_url(html_entity_decode($choice[1]),PHP_URL_QUERY),$alternate);
 verify(($alternate['s']??null)===$query && ($alternate['scraper']??null)==='yandex' && ($alternate['nsfw']??null)==='no','Alternate preserves query and safe shared preference');
 verify(!isset($alternate['npt'],$alternate['country']) && !array_key_exists('npt',$alternate) && !array_key_exists('country',$alternate),'Provider-specific filters and continuation are not forwarded');
-echo "PASS: real shared imports, shrinking deadlines, one Google fallback, empty success, filter/date retention, continuation isolation and honest dual failure.\n";
+verify(preg_match('~href="([^"]+)" rel="noreferrer noopener" referrerpolicy="no-referrer">Search directly on Google</a>~',$actions,$direct)===1,'Explicit direct Google link is available');
+verify(parse_url(html_entity_decode($direct[1]),PHP_URL_HOST)==='www.google.com','Direct action goes to the fixed Google domain');
+parse_str(parse_url(html_entity_decode($direct[1]),PHP_URL_QUERY),$external);
+verify($external===['q'=>$query],'Only the query is sent to Google directly, not internal state');
+verify(!str_contains($actions,'<script')&&!str_contains($actions,'ping='),'The outbound action never fires automatically');
+$table=(new frontend())->drawanswertable(['<b>Label</b>' => '<em>Value & text</em>', 'Number' => 10, 'Invalid' => []]);
+verify($table==='<table><tr><td>&lt;b&gt;Label&lt;/b&gt;</td><td>&lt;em&gt;Value &amp; text&lt;/em&gt;</td></tr><tr><td>Number</td><td>10</td></tr></table>','Provider table cells are escaped as text and invalid rows are ignored');
+echo "PASS: selected provider only, escaped answer table, controlled failures, direct and alternative actions.\n";

@@ -30,8 +30,7 @@ $payload = [
 ];
 
 try{
-	[$results,$notice]=search_execution::run($frontend,$scraper,$get,$filters,'web');
-    if ($notice!=='') { ob_clean();$frontend->loadheader($get,$filters,'web',$notice); }
+	$results = search_execution::run($scraper, $get, 'web');
 
 }catch(Exception $error){
 
@@ -382,21 +381,7 @@ if(count($results["answer"]) !== 0){
 
 		$right["answer"] .= '</div>';
 
-		if(count($answer["table"]) !== 0){
-
-			$right["answer"] .= '<table>';
-
-			foreach($answer["table"] as $info => $value){
-
-				$right["answer"] .=
-					'<tr>' .
-						'<td>' . $info . '</td>' .
-						'<td>' . $value . '</td>' .
-					'</tr>';
-			}
-
-			$right["answer"] .= '</table>';
-		}
+		$right["answer"] .= $frontend->drawanswertable($answer["table"]);
 
 		if(count($answer["sublink"]) !== 0){
 
